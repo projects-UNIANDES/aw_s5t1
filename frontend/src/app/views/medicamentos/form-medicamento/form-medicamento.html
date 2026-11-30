@@ -1,0 +1,182 @@
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">
+          <h5 class="mb-0">
+            @if (esEdicion()) {
+              <i class="bi bi-pencil-square"></i> Editar medicamento
+            } @else {
+              <i class="bi bi-plus-circle"></i> Nuevo medicamento
+            }
+          </h5>
+        </div>
+
+        <div class="card-body">
+          @if (error()) {
+            <div class="alert alert-danger" role="alert">
+              <i class="bi bi-exclamation-triangle-fill"></i> {{ error() }}
+            </div>
+          }
+
+          @if (cargando()) {
+            <div class="text-center py-4">
+              <div class="spinner-border text-success" role="status"></div>
+              <div class="text-muted mt-2">Cargando información...</div>
+            </div>
+          } @else {
+            <form [formGroup]="frmMedicamento" novalidate (ngSubmit)="grabar()">
+              <div class="row">
+                <div class="col-md-6 mb-3">
+                  <label for="nombre" class="form-label">Nombre comercial</label>
+                  <input
+                    id="nombre"
+                    type="text"
+                    class="form-control"
+                    formControlName="nombre"
+                    [class.is-invalid]="invalido('nombre')"
+                    placeholder="Ej. Paracetamol 500 mg"
+                  />
+                  @if (frmMedicamento.controls.nombre.hasError('required')) {
+                    <div class="invalid-feedback">El nombre es requerido.</div>
+                  }
+                  @if (frmMedicamento.controls.nombre.hasError('maxlength')) {
+                    <div class="invalid-feedback">Máximo 100 caracteres.</div>
+                  }
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label for="laboratorio" class="form-label">Laboratorio</label>
+                  <input
+                    id="laboratorio"
+                    type="text"
+                    class="form-control"
+                    formControlName="laboratorio"
+                    [class.is-invalid]="invalido('laboratorio')"
+                    placeholder="Ej. Genfar"
+                  />
+                  @if (frmMedicamento.controls.laboratorio.hasError('required')) {
+                    <div class="invalid-feedback">El laboratorio es requerido.</div>
+                  }
+                  @if (frmMedicamento.controls.laboratorio.hasError('maxlength')) {
+                    <div class="invalid-feedback">Máximo 100 caracteres.</div>
+                  }
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label for="presentacion" class="form-label">Presentación</label>
+                  <select
+                    id="presentacion"
+                    class="form-select"
+                    formControlName="presentacion"
+                    [class.is-invalid]="invalido('presentacion')"
+                  >
+                    <option value="" disabled>Seleccione...</option>
+                    @for (presentacion of presentaciones; track presentacion) {
+                      <option [value]="presentacion">{{ presentacion }}</option>
+                    }
+                  </select>
+                  <div class="invalid-feedback">Seleccione una presentación.</div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label for="fecha_vencimiento" class="form-label">Fecha de vencimiento</label>
+                  <input
+                    id="fecha_vencimiento"
+                    type="date"
+                    class="form-control"
+                    formControlName="fecha_vencimiento"
+                    [class.is-invalid]="invalido('fecha_vencimiento')"
+                  />
+                  <div class="invalid-feedback">La fecha de vencimiento es requerida.</div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label for="precio" class="form-label">Precio (USD)</label>
+                  <div class="input-group has-validation">
+                    <span class="input-group-text">$</span>
+                    <input
+                      id="precio"
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      class="form-control"
+                      formControlName="precio"
+                      [class.is-invalid]="invalido('precio')"
+                      placeholder="0.00"
+                    />
+                    @if (frmMedicamento.controls.precio.hasError('required')) {
+                      <div class="invalid-feedback">El precio es requerido.</div>
+                    }
+                    @if (frmMedicamento.controls.precio.hasError('min')) {
+                      <div class="invalid-feedback">El precio debe ser mayor a 0.</div>
+                    }
+                    @if (frmMedicamento.controls.precio.hasError('max')) {
+                      <div class="invalid-feedback">El precio no puede superar $99,999.99.</div>
+                    }
+                  </div>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                  <label for="stock" class="form-label">Stock (unidades)</label>
+                  <input
+                    id="stock"
+                    type="number"
+                    step="1"
+                    min="0"
+                    class="form-control"
+                    formControlName="stock"
+                    [class.is-invalid]="invalido('stock')"
+                    placeholder="0"
+                  />
+                  @if (frmMedicamento.controls.stock.hasError('required')) {
+                    <div class="invalid-feedback">El stock es requerido.</div>
+                  }
+                  @if (
+                    frmMedicamento.controls.stock.hasError('min') ||
+                    frmMedicamento.controls.stock.hasError('pattern')
+                  ) {
+                    <div class="invalid-feedback">
+                      El stock debe ser un número entero mayor o igual a 0.
+                    </div>
+                  }
+                  @if (frmMedicamento.controls.stock.hasError('max')) {
+                    <div class="invalid-feedback">El stock no puede superar 999,999 unidades.</div>
+                  }
+                </div>
+
+                <div class="col-12 mb-4">
+                  <div class="form-check form-switch">
+                    <input
+                      id="requiere_receta"
+                      type="checkbox"
+                      class="form-check-input"
+                      formControlName="requiere_receta"
+                    />
+                    <label for="requiere_receta" class="form-check-label"
+                      >Requiere receta médica</label
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-end gap-2">
+                <a class="btn btn-secondary" routerLink="/">
+                  <i class="bi bi-x-circle"></i> Cancelar
+                </a>
+                <button type="submit" class="btn btn-success" [disabled]="guardando()">
+                  @if (guardando()) {
+                    <span class="spinner-border spinner-border-sm"></span>
+                  } @else {
+                    <i class="bi bi-save"></i>
+                  }
+                  {{ esEdicion() ? 'Actualizar' : 'Guardar' }} medicamento
+                </button>
+              </div>
+            </form>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,196 @@
+<div class="container">
+  <div
+    class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4"
+  >
+    <div>
+      <h2 class="mb-0"><i class="bi bi-capsule text-success"></i> Gestión de Medicamentos</h2>
+      <small class="text-muted">Inventario de la farmacia</small>
+    </div>
+    <a class="btn btn-success" routerLink="/nuevo-medicamento">
+      <i class="bi bi-plus-lg"></i> Nuevo medicamento
+    </a>
+  </div>
+
+  @if (exito()) {
+    <div class="alert alert-success alert-dismissible" role="alert">
+      <i class="bi bi-check-circle-fill"></i> {{ exito() }}
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Cerrar"
+        (click)="exito.set(null)"
+      ></button>
+    </div>
+  }
+
+  @if (error()) {
+    <div class="alert alert-danger alert-dismissible" role="alert">
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ error() }}
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Cerrar"
+        (click)="error.set(null)"
+      ></button>
+    </div>
+  }
+
+  <div class="card shadow-sm">
+    <div class="card-header bg-white">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-6">
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input
+              #busqueda
+              type="search"
+              class="form-control"
+              placeholder="Buscar por nombre, laboratorio o presentación"
+              aria-label="Buscar medicamento"
+              (input)="filtro.set(busqueda.value)"
+            />
+          </div>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <span class="badge bg-secondary"
+            >{{ filtrados().length }} de {{ lista().length }} registros</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-striped table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Nombre</th>
+            <th>Laboratorio</th>
+            <th>Presentación</th>
+            <th class="text-end">Precio</th>
+            <th class="text-end">Stock</th>
+            <th>Vencimiento</th>
+            <th class="text-center">Receta</th>
+            <th class="text-center">Opciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (cargando()) {
+            <tr>
+              <td colspan="9" class="text-center py-4">
+                <div class="spinner-border text-success" role="status"></div>
+                <div class="text-muted mt-2">Cargando medicamentos...</div>
+              </td>
+            </tr>
+          } @else {
+            @for (medicamento of filtrados(); track medicamento.id) {
+              <tr>
+                <td>{{ medicamento.id }}</td>
+                <td class="fw-bold">{{ medicamento.nombre }}</td>
+                <td>{{ medicamento.laboratorio }}</td>
+                <td>{{ medicamento.presentacion }}</td>
+                <td class="text-end">{{ medicamento.precio | currency: 'USD' }}</td>
+                <td class="text-end">
+                  {{ medicamento.stock }}
+                  @if (stockBajo(medicamento)) {
+                    <span class="badge bg-warning text-dark ms-1">Bajo</span>
+                  }
+                </td>
+                <td>
+                  {{ medicamento.fecha_vencimiento | date: 'dd/MM/yyyy' }}
+                  @if (vencido(medicamento)) {
+                    <span class="badge bg-danger ms-1">Vencido</span>
+                  }
+                </td>
+                <td class="text-center">
+                  @if (medicamento.requiere_receta) {
+                    <span class="badge bg-info text-dark">Sí</span>
+                  } @else {
+                    <span class="badge bg-light text-dark border">No</span>
+                  }
+                </td>
+                <td class="text-center text-nowrap">
+                  <a
+                    class="btn btn-sm btn-outline-warning me-1"
+                    title="Editar"
+                    [routerLink]="['/editar-medicamento', medicamento.id]"
+                  >
+                    <i class="bi bi-pencil-square"></i> Editar
+                  </a>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger"
+                    title="Eliminar"
+                    (click)="confirmarEliminar(medicamento)"
+                  >
+                    <i class="bi bi-trash"></i> Eliminar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="text-center text-muted py-4">
+                  <i class="bi bi-inbox fs-3 d-block"></i>
+                  No hay medicamentos para mostrar.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+@if (porEliminar(); as medicamento) {
+  <div
+    class="modal fade show d-block"
+    tabindex="-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloEliminar"
+  >
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title" id="tituloEliminar">
+            <i class="bi bi-exclamation-octagon"></i> Eliminar medicamento
+          </h5>
+          <button
+            type="button"
+            class="btn-close btn-close-white"
+            aria-label="Cerrar"
+            (click)="cancelarEliminar()"
+          ></button>
+        </div>
+        <div class="modal-body">
+          ¿Está seguro de eliminar <strong>{{ medicamento.nombre }}</strong> ({{
+            medicamento.laboratorio
+          }})? Esta acción no se puede deshacer.
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="cancelarEliminar()"
+            [disabled]="eliminando()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="eliminar()"
+            [disabled]="eliminando()"
+          >
+            @if (eliminando()) {
+              <span class="spinner-border spinner-border-sm"></span>
+            }
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop fade show"></div>
+}

@@ -1,3 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
+/* Estilos globales. Bootstrap 5 se carga desde el CDN en index.html */
 
-@import 'tailwindcss';
+body {
+  background-color: #f4f7f6;
+}
